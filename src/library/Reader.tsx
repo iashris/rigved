@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
-import { ChevronLeft, ChevronRight, ChevronDown, Headphones, List, Type, X } from 'lucide-react';
+import { Check, ChevronLeft, ChevronRight, ChevronDown, Headphones, List, Music, Type, X } from 'lucide-react';
 import type { Catalog, Concordance, Entry, HymnAbout, Original, Pair, SourceLink, TextMeta, TocNode, TranslationCredit } from './data';
 import { blockLabel, blockList, isBlock, loadBlock, loadConcordance, localRef, paragraphs } from './data';
 import { readHref } from './route';
 import NarratorBar from './Narrator';
 import { speechSupported, useNarrator, type NarrationItem } from './useNarrator';
+import { hasAccents, sunoLyrics } from './suno';
 
 type Show = { iast: boolean; deva: boolean; english: boolean };
 
@@ -271,6 +272,7 @@ export default function Reader({ catalog, textId, block, withId, verse }: { cata
   // The translation last chosen for each text, so the reader's pick holds across passages and visits.
   const [savedWith, setSavedWith] = usePersisted<Record<string, string>>('reader.with', {});
   const [notesOpen, setNotesOpen] = usePersisted<{ open: boolean }>('reader.hymnNotes', { open: false });
+  const [sunoCopied, setSunoCopied] = useState(false);
   const sync = useScrollSync();
 
   const blocks = useMemo(() => (t ? blockList(t) : []), [t]);
@@ -469,6 +471,18 @@ export default function Reader({ catalog, textId, block, withId, verse }: { cata
   const englishOnly = t.stats.sanskrit === 0 && !pair;
   // With no English to read, folding the Sanskrit away would leave a blank page: show it regardless.
   const hasEnglish = !!pair || shownAligned.length > 0 || !!entries?.some((e) => e.e || e.m);
+  // An accented text (the Ṛgveda) can be copied as lyrics for Suno, the udātta syllables in capitals.
+  const canSuno = !!entries?.some((e) => hasAccents(e.s));
+  const copySuno = () => {
+    if (!entries) return;
+    navigator.clipboard?.writeText(sunoLyrics(entries)).then(
+      () => {
+        setSunoCopied(true);
+        setTimeout(() => setSunoCopied(false), 2000);
+      },
+      () => setSunoCopied(false),
+    );
+  };
   const canFold = hasEnglish && !englishOnly;
   const show = canFold || !entries ? chosen : { ...chosen, ...(chosen.deva || chosen.iast ? {} : { deva: true, iast: true }) };
   const sanskritShown = show.deva || show.iast;
@@ -565,6 +579,16 @@ export default function Reader({ catalog, textId, block, withId, verse }: { cata
             >
               <Headphones size={15} />
               {!narrow && <span>{narrator.playing ? 'Pause' : 'Listen'}</span>}
+            </button>
+          )}
+          {canSuno && (
+            <button
+              className={`chip listen-chip${sunoCopied ? ' on' : ''}`}
+              onClick={copySuno}
+              title="Copy this hymn as lyrics for Suno: one pāda a line, the accented (udātta) syllables in capitals"
+            >
+              {sunoCopied ? <Check size={15} /> : <Music size={15} />}
+              {!narrow && <span>{sunoCopied ? 'Copied' : 'Suno lyrics'}</span>}
             </button>
           )}
           {narrow && canFold && (

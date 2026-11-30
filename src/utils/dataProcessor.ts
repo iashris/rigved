@@ -22,7 +22,8 @@ function normalizeText(text: string): string {
     normalized = normalized.replace(new RegExp(diacritic, "g"), replacement);
   }
 
-  return normalized.normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+  // Latin diacritics and accents, and the Vedic svaras (॑ ॒ and the extensions), so agnim finds agním and अ॒ग्निमी॑ळे
+  return normalized.normalize("NFD").replace(/[\u0300-\u036f\u0951-\u0954\u1cd0-\u1cff]/g, "");
 }
 
 function createReference(mandala: string, hymn: string, verse: string): string {
