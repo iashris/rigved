@@ -719,6 +719,45 @@
   color: var(--lib-accent);
 }
 
+.chant-bar {
+  margin: 0 auto 14px;
+  padding: 0 16px;
+  max-width: 760px;
+}
+
+.chant-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px 10px;
+}
+
+.chant-label {
+  font: 600 12px var(--lib-sans);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--lib-ink-3);
+}
+
+.chant-audio {
+  flex: 1 1 260px;
+  max-width: 420px;
+  height: 36px;
+}
+
+.chant-credit {
+  margin: 6px 0 0;
+  text-align: center;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--lib-ink-3);
+}
+
+.chant-credit a {
+  color: var(--lib-accent);
+}
+
 .tr-credit {
   margin: 0 auto 14px;
   padding: 0 16px;

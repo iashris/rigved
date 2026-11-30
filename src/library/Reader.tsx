@@ -6,6 +6,7 @@ import { readHref } from './route';
 import NarratorBar from './Narrator';
 import { speechSupported, useNarrator, type NarrationItem } from './useNarrator';
 import { hasAccents, sunoLyrics } from './suno';
+import { chantFor, type Chant } from './chant';
 
 type Show = { iast: boolean; deva: boolean; english: boolean };
 
@@ -114,6 +115,36 @@ interface Version {
 
 /** A hymn's notes from its translators: poet, meter, who translated it, and their introduction. Open or shut, it stays
  * that way from hymn to hymn. */
+/** A recorded recitation of the passage, played from the publisher's own server: nothing is fetched until play. */
+function ChantBar({ chant, pick, onPick, onPlay }: { chant: Chant; pick: string; onPick: (id: string) => void; onPlay: () => void }) {
+  const rec = chant.recordings.find((r) => r.id === pick) ?? chant.recordings[0];
+  return (
+    <div className="chant-bar">
+      <div className="chant-row">
+        <span className="chant-label">Chant</span>
+        {chant.recordings.length > 1 && (
+          <select className="chip-select" value={rec.id} onChange={(e) => onPick(e.target.value)} aria-label="Recording">
+            {chant.recordings.map((r) => (
+              <option key={r.id} value={r.id}>
+                {r.label}
+              </option>
+            ))}
+          </select>
+        )}
+        {/* Keyed by source, so a new hymn or recording resets the player instead of carrying on the old one. */}
+        <audio key={rec.src} className="chant-audio" controls preload="none" src={rec.src} onPlay={onPlay} />
+      </div>
+      <p className="chant-credit">
+        {rec.credit}. Streamed from{' '}
+        <a href={chant.page} target="_blank" rel="noopener noreferrer">
+          {chant.site}
+        </a>
+        .
+      </p>
+    </div>
+  );
+}
+
 function HymnNotes({ about, deity, credit, preface, open, onToggle }: { about: HymnAbout; deity?: string; credit?: string; preface: string; open: boolean; onToggle: (o: boolean) => void }) {
   // The deity column also holds subjects ("Creation", "Praise of Ghee"), so it stands without a "To".
   const facts = [deity, about.poet && `by ${about.poet}`, about.meter].filter(Boolean).join(' · ');
@@ -273,6 +304,7 @@ export default function Reader({ catalog, textId, block, withId, verse }: { cata
   const [savedWith, setSavedWith] = usePersisted<Record<string, string>>('reader.with', {});
   const [notesOpen, setNotesOpen] = usePersisted<{ open: boolean }>('reader.hymnNotes', { open: false });
   const [sunoCopied, setSunoCopied] = useState(false);
+  const [chantPick, setChantPick] = usePersisted<{ id: string }>('reader.chant', { id: '' });
   const sync = useScrollSync();
 
   const blocks = useMemo(() => (t ? blockList(t) : []), [t]);
@@ -483,6 +515,7 @@ export default function Reader({ catalog, textId, block, withId, verse }: { cata
       () => setSunoCopied(false),
     );
   };
+  const chant = chantFor(t.id, t.translationOf, key);
   const canFold = hasEnglish && !englishOnly;
   const show = canFold || !entries ? chosen : { ...chosen, ...(chosen.deva || chosen.iast ? {} : { deva: true, iast: true }) };
   const sanskritShown = show.deva || show.iast;
@@ -649,6 +682,8 @@ export default function Reader({ catalog, textId, block, withId, verse }: { cata
             <ChevronRight size={20} />
           </button>
         </header>
+
+        {chant && <ChantBar chant={chant} pick={chantPick.id} onPick={(id) => setChantPick({ id })} onPlay={() => narrator.playing && narrator.pause()} />}
 
         {show.english && !narrow && (englishCredits.length > 0 || machineCredit) && <div className="tr-credit">{credits}</div>}
 
